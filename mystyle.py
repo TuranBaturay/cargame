@@ -90,6 +90,6 @@ class MyStyle(bf.gui.Style):
             if isinstance(w, bf.gui.scrollingContainer.ScrollBar):
                 w.meter.set_color(bf.color.mult((236, 239, 241),0.5))
                 # w.meter.set_outline_width(0)
-                # w.handle.set_border_radius(2)
+                w.meter.handle.set_border_radius(2)
         if isinstance(w,bf.gui.Shape):
             w.set_shadow_color(bf.color.mult(pygame.Color(w.color),0.5))

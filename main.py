@@ -234,9 +234,12 @@ class Auto(Car):
         index = state['index']
 
         # Get current and next track nodes
-        t : bf.gui.Widget       = track_nodes[index  % len(track_nodes)]
-        t_next : bf.gui.Widget  = track_nodes[(index + 1) % len(track_nodes)]
 
+        #t is the current target
+        t : bf.gui.Widget       = track_nodes[index  % len(track_nodes)]
+        #t next is the target after t
+        t_next : bf.gui.Widget  = track_nodes[(index + 1) % len(track_nodes)]
+        # always t != t_next (at least 2 nodes in track all the time)
 
         v_t = pygame.Vector2(t.rect.center)
         v_t_next = pygame.Vector2(t_next.rect.center)
@@ -510,6 +513,7 @@ class Track(bf.gui.InteractiveWidget):
         return [a.rect.center for a in self.children]
 
     def do_on_click_down(self, button,event):
+        if not self.is_hovered : return
         if button==1:
             self.add(Anchor().set_center(*self.parent_layer.camera.get_mouse_pos()))
             self.get_root().focus_on(None)
@@ -584,7 +588,7 @@ class Road(bf.Drawable):
     #     if self.surface:
     #         camera.surface.blit(self.surface, camera.world_to_screen(self.rect))  # Blit the pre-rendered surface
 
-class DraggableContainer(bf.gui.Container, bf.gui.DraggableWidget):
+class DraggableContainer(bf.gui.ScrollingContainer, bf.gui.DraggableWidget):
 
     def do_update(self, dt):
         if not self.rect.collidepoint(self.parent_layer.camera.get_mouse_pos()):
@@ -644,7 +648,7 @@ class MainScene(bf.Scene):
 
         # Add entities to the world layer and set render order
         self.add("world", self.road,self.world_root)
-        self.add("world",self.player)
+        # self.add("world",self.player)
 
         self.road.set_render_order(-99)
         self.player.set_render_order(math.inf)
@@ -692,10 +696,10 @@ class MainScene(bf.Scene):
         )
         
         frame = DraggableContainer(bf.gui.Column(2).set_child_constraints(bf.gui.FillX()))
-        frame.set_padding((4,8,8,8))
+        frame.set_padding((8,20,8,8))
         frame.add_constraints(
             bf.gui.PercentageWidth(0.35),
-            # bf.gui.PercentageHeight(0.3)
+            bf.gui.PercentageHeight(0.3)
         )
         frame.add(
             bf.gui.Container(bf.gui.RowFill(2).set_child_constraints(bf.gui.CenterY()))
@@ -716,8 +720,8 @@ class MainScene(bf.Scene):
             ).set_padding(0).set_outline_width(0),
 
             bf.gui.Container(bf.gui.RowFill(2),
-                bf.gui.Toggle("Show Track", lambda v: self.track.show() if v else self.track.hide(), True)
-                .set_tooltip_text("Toggle visibility of the track"),
+                bf.gui.Toggle("Show nodes", lambda v: self.track.show() if v else self.track.hide(), True)
+                .set_tooltip_text("Toggle visibility of the track nodes"),
 
                 bf.gui.Toggle("Fullscreen", lambda v: pygame.display.toggle_fullscreen())
                 .set_tooltip_text("Toggle fullscreen mode"),
@@ -739,12 +743,13 @@ class MainScene(bf.Scene):
             bf.gui.Container(bf.gui.RowFill(2).set_child_constraints(bf.gui.FillY()))
             .set_outline_width(0).set_padding(0)
             .add(
+                bf.gui.Label("Visual Cue").set_alignment(bf.alignment.CENTER).add_constraints(bf.gui.CenterY()),
                 bf.gui.Selector([0,1,2],0,lambda x : ["None", "Dots", "Lines"][x],bf.ResourceManager().get_sharedVar("ui"))
                 .set_allow_cycle(True)
                 .set_tooltip_text("Select prediction visualization mode"),
 
-                bf.gui.Toggle("Follow Player",synced_var=bf.ResourceManager().get_sharedVar("follow_player"))
-                .set_tooltip_text("Toggle camera following the player"),
+                # bf.gui.Toggle("Follow Player",synced_var=bf.ResourceManager().get_sharedVar("follow_player"))
+                # .set_tooltip_text("Toggle camera following the player"),
             ),
 
             # bf.gui.ScrollingContainer(bf.gui.Column(2).set_child_constraints(bf.gui.FillX())).set_autoresize_h(False).set_size((None,100))
@@ -813,11 +818,11 @@ class MainScene(bf.Scene):
 
         topright_container.set_padding(4).set_outline_width(0)#.set_visible(False)
         simulation_slider = (            
-            bf.gui.Slider("",synced_var=bf.ResourceManager().get_sharedVar("simulation_speed")).set_range(0.1,2).set_step(0.1).set_snap(True)
+            bf.gui.Slider("SPEED",synced_var=bf.ResourceManager().get_sharedVar("simulation_speed")).set_range(0.1,2).set_step(0.1).set_snap(True)
             .add_constraints(bf.gui.FillX()).set_tooltip_text("Set simulation speed")
         )
         simulation_slider.meter.remove_constraints("PercentageWidth").set_autoresize_w(True)
-        lb = bf.gui.Label("CONTROL").add_constraints(bf.gui.CenterX()).set_padding(0)
+        lb = bf.gui.Label("SIMULATION CONTROL").add_constraints(bf.gui.CenterX()).set_padding(0)
         topright_container.add(
             lb,
             pause_container,
